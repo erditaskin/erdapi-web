@@ -19,4 +19,6 @@ docker compose --project-directory ../erdapi-api exec -T -e EVOPANEL_DB_PASSWORD
   psql -Xq -v ON_ERROR_STOP=1 -U masterland -d postgres < deploy/grants.sql
 docker compose --project-directory ../erdapi-api exec -T -e EVOPANEL_AUTH_DB_PASSWORD postgres \
   psql -Xq -v ON_ERROR_STOP=1 -U masterland -d postgres < deploy/admin-schema.sql
+docker compose --project-directory ../erdapi-api exec -T postgres \
+  psql -Xq -v ON_ERROR_STOP=1 -v production=false -U masterland -d evopanel_local < deploy/apps.sql
 docker compose up -d --build

@@ -27,7 +27,7 @@ export const AdminGate = () => {
     setNotice(message);
     client.setQueryData(adminSessionKey, null);
     client.removeQueries({ queryKey: ["admin"] });
-    client.removeQueries({ queryKey: ["games"] });
+    client.removeQueries({ queryKey: ["apps"] });
   };
   if (session.isPending) return <AppText role="status">{copy.loading}</AppText>;
   if (session.isError)

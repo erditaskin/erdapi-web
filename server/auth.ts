@@ -342,5 +342,17 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
     writeCookie(res, "", 0);
     return send(200, { ok: true });
   };
-  return { authenticate, handle, initialize: ensureSeed };
+  const listApps = () =>
+    sql<
+      {
+        id: string;
+        label: string;
+        database_name: string;
+        resources: string[];
+      }[]
+    >`
+      select id, label, database_name, resources from apps order by label, id
+    `;
+
+  return { authenticate, handle, initialize: ensureSeed, listApps };
 };

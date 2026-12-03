@@ -4,14 +4,6 @@ import type { Connect, Plugin } from "vite";
 import { z } from "zod";
 import { createAdminAuth } from "./auth";
 
-const games = [
-  {
-    id: "masterland",
-    label: "Masterland",
-    database: "masterland_live_rehearsal",
-  },
-  { id: "tenant-test", label: "Test oyunu", database: "tenant_test_local" },
-];
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
   size: z.coerce.number().int().min(1).max(100).default(25),
@@ -47,25 +39,26 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
     throw new Error("evopanel public origin must be an HTTPS origin");
   }
   const auth = createAdminAuth(publicOrigin);
-  const availableGames = publicOrigin
-    ? [{ id: "masterland", label: "Masterland", database: "masterland_prod" }]
-    : games;
   await auth.initialize();
+  const apps = await auth.listApps();
   const pools = new Map(
-    availableGames.map((game) => [
-      game.id,
-      postgres({
-        host: "postgres",
-        database: game.database,
-        username: "evopanel_reader",
-        password: dbPassword,
-        max: 2,
-        connect_timeout: 5,
-        connection: {
-          statement_timeout: 5000,
-          default_transaction_read_only: true,
-        },
-      }),
+    apps.map((app) => [
+      app.id,
+      {
+        resources: app.resources,
+        sql: postgres({
+          host: "postgres",
+          database: app.database_name,
+          username: "evopanel_reader",
+          password: dbPassword,
+          max: 2,
+          connect_timeout: 5,
+          connection: {
+            statement_timeout: 5000,
+            default_transaction_read_only: true,
+          },
+        }),
+      },
     ]),
   );
 
@@ -94,21 +87,20 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
       return send(503, { error: "unavailable" });
     }
     if (req.method !== "GET") return send(405, { error: "method_not_allowed" });
-    if (url.pathname === "/api/games")
+    const [, , collection, appId, resource, record, ...rest] =
+      url.pathname.split("/");
+    if (collection !== "apps" && collection !== "games")
+      return send(404, { error: "not_found" });
+    if (appId === undefined)
       return send(
         200,
-        availableGames.map(({ id, label }) => ({ id, label })),
+        apps.map(({ id, label, resources }) => ({ id, label, resources })),
       );
 
-    const [, , , game, resource, record, ...rest] = url.pathname.split("/");
-    const sql = pools.get(game ?? "");
-    if (
-      !url.pathname.startsWith("/api/games/") ||
-      !sql ||
-      rest.length ||
-      !["users", "sessions", "saves"].includes(resource ?? "")
-    )
+    const app = pools.get(appId);
+    if (!app || !resource || rest.length || !app.resources.includes(resource))
       return send(404, { error: "not_found" });
+    const { sql } = app;
 
     try {
       if (record !== undefined) {

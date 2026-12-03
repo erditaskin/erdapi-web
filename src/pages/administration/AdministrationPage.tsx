@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Database,
-  Gamepad2,
+  LayoutGrid,
   KeyRound,
   LogOut,
   UserRound,
   Users,
 } from "lucide-react";
 import { useState } from "react";
-import { admin, resources, type Game } from "../../lib/data/admin";
+import { admin, type HubApp, type Resource } from "../../lib/data/admin";
 import { copy } from "../../lib/i18n/admin";
 import { auth, type AdminSession } from "../../lib/data/auth";
 import { authCopy, authError } from "../../lib/i18n/auth";
@@ -33,8 +33,14 @@ import { PasswordPage } from "../auth/PasswordPage";
 import { RecordsPanel } from "./RecordsPanel";
 
 const icons = { users: Users, sessions: KeyRound, saves: Database };
-const screens = resources.map((id) => ({ id, label: copy[id] }));
-const tabs = [...screens, { id: "password", label: authCopy.change }];
+const screenId = (appId: string, resource: Resource) => `${resource}@${appId}`;
+const appScreens = (app: HubApp) =>
+  app.resources.map((resource) => ({
+    id: screenId(app.id, resource),
+    label: copy[resource],
+    resource,
+    app,
+  }));
 type AccountProps = {
   session: AdminSession;
   onLogout: () => void;
@@ -42,16 +48,16 @@ type AccountProps = {
 };
 
 const Workspace = ({
-  game,
-  games,
-  selectGame,
+  app,
+  apps,
+  selectApp,
   session,
   onLogout,
   onPasswordChanged,
 }: AccountProps & {
-  game: Game;
-  games: Game[];
-  selectGame: (id: string) => void;
+  app: HubApp;
+  apps: HubApp[];
+  selectApp: (id: string) => void;
 }) => {
   const [pinned, setPinned] = useState(true);
   const [logoutError, setLogoutError] = useState("");
@@ -64,6 +70,14 @@ const Workspace = ({
     }
   };
   const { active, openScreen } = useScreens();
+  const screens = apps.flatMap(appScreens);
+  const tabs = [
+    ...screens.map(({ id, label, app }) => ({
+      id,
+      label: `${label} @${app.id}`,
+    })),
+    { id: "password", label: authCopy.change },
+  ];
   return (
     <ScreenTabsRoot>
       <AppWorkspaceShell
@@ -74,14 +88,14 @@ const Workspace = ({
         }
         pinned={pinned}
         onPinnedChange={setPinned}
-        mobileSelectionLabel={game.label}
+        mobileSelectionLabel={app.label}
         selection={
           <AppSelect
-            label={copy.game}
-            placeholder={copy.game}
-            value={game.id}
-            onValueChange={selectGame}
-            options={games.map((option) => ({
+            label={copy.app}
+            placeholder={copy.app}
+            value={app.id}
+            onValueChange={selectApp}
+            options={apps.map((option) => ({
               value: option.id,
               label: option.label,
             }))}
@@ -117,17 +131,17 @@ const Workspace = ({
         sidebar={(compact, onSelect) => (
           <div className="okr-tree-menu">
             <AppSidebar
-              label={copy.games}
+              label={copy.apps}
               compact={compact}
               onSelect={onSelect}
               groups={[
                 {
-                  id: "game",
-                  label: game.label,
+                  id: app.id,
+                  label: app.label,
                   variant: "accordion",
-                  icon: <Gamepad2 size={16} />,
-                  items: screens.map(({ id, label }) => {
-                    const Icon = icons[id];
+                  icon: <LayoutGrid size={16} />,
+                  items: appScreens(app).map(({ id, label, resource }) => {
+                    const Icon = icons[resource];
                     return {
                       id,
                       label,
@@ -163,8 +177,11 @@ const Workspace = ({
               );
             const screen = screens.find((candidate) => candidate.id === id);
             return screen ? (
-              <AppPage title={screen.label} section={game.label}>
-                <RecordsPanel game={game.id} resource={screen.id} />
+              <AppPage title={screen.label} section={screen.app.label}>
+                <RecordsPanel
+                  appId={screen.app.id}
+                  resource={screen.resource}
+                />
               </AppPage>
             ) : null;
           }}
@@ -175,26 +192,26 @@ const Workspace = ({
 };
 
 export const AdministrationPage = (account: AccountProps) => {
-  const [selected, selectGame] = useState("masterland");
-  const games = useQuery({
-    queryKey: ["games"],
-    queryFn: ({ signal }) => admin.games(signal),
+  const [selected, selectApp] = useState("masterland");
+  const apps = useQuery({
+    queryKey: ["apps"],
+    queryFn: ({ signal }) => admin.apps(signal),
   });
-  if (games.isPending) return <AppText role="status">{copy.loading}</AppText>;
-  if (games.isError || !games.data.length)
+  if (apps.isPending) return <AppText role="status">{copy.loading}</AppText>;
+  if (apps.isError || !apps.data.length)
     return (
       <main>
         <AppText role="alert">{copy.error}</AppText>
-        <AppButton onClick={() => void games.refetch()}>{copy.retry}</AppButton>
+        <AppButton onClick={() => void apps.refetch()}>{copy.retry}</AppButton>
       </main>
     );
-  const game = games.data.find(({ id }) => id === selected) ?? games.data[0];
+  const app = apps.data.find(({ id }) => id === selected) ?? apps.data[0];
   return (
-    <ScreenStoreProvider key={game.id} initialScreen="users">
+    <ScreenStoreProvider initialScreen={screenId(app.id, app.resources[0])}>
       <Workspace
-        game={game}
-        games={games.data}
-        selectGame={selectGame}
+        app={app}
+        apps={apps.data}
+        selectApp={selectApp}
         {...account}
       />
     </ScreenStoreProvider>

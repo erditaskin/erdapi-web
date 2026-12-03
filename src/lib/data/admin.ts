@@ -3,8 +3,12 @@ import { sessionExpired } from "./auth";
 
 export const resources = ["users", "sessions", "saves"] as const;
 export type Resource = (typeof resources)[number];
-const game = z.object({ id: z.string(), label: z.string() });
-export type Game = z.infer<typeof game>;
+const app = z.object({
+  id: z.string(),
+  label: z.string(),
+  resources: z.array(z.enum(resources)).min(1),
+});
+export type HubApp = z.infer<typeof app>;
 const row = z.object({
   id: z.string(),
   owner: z.string().nullable(),
@@ -31,21 +35,21 @@ const read = async <T>(
 };
 
 export const admin = {
-  games: (signal: AbortSignal) => read("/api/games", z.array(game), signal),
+  apps: (signal: AbortSignal) => read("/api/apps", z.array(app), signal),
   list: (
-    game: string,
+    appId: string,
     resource: Resource,
     options: Record<string, string>,
     signal: AbortSignal,
   ) =>
     read(
-      `/api/games/${encodeURIComponent(game)}/${resource}?${new URLSearchParams(options)}`,
+      `/api/apps/${encodeURIComponent(appId)}/${resource}?${new URLSearchParams(options)}`,
       page,
       signal,
     ),
-  save: (game: string, record: string, signal: AbortSignal) =>
+  save: (appId: string, record: string, signal: AbortSignal) =>
     read(
-      `/api/games/${encodeURIComponent(game)}/saves/${encodeURIComponent(record)}`,
+      `/api/apps/${encodeURIComponent(appId)}/saves/${encodeURIComponent(record)}`,
       z.object({ payload: z.unknown() }),
       signal,
     ),

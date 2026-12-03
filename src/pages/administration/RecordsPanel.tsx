@@ -92,10 +92,10 @@ const byResource: Record<Resource, ColumnDef<AdminRow>[]> = {
 };
 
 export const RecordsPanel = ({
-  game,
+  appId,
   resource,
 }: {
-  game: string;
+  appId: string;
   resource: Resource;
 }) => {
   const [search, setSearch] = useState("");
@@ -115,13 +115,13 @@ export const RecordsPanel = ({
     direction: sorting[0]?.desc === false ? "asc" : "desc",
   };
   const result = useQuery({
-    queryKey: ["admin", game, resource, options],
-    queryFn: ({ signal }) => admin.list(game, resource, options, signal),
+    queryKey: ["admin", appId, resource, options],
+    queryFn: ({ signal }) => admin.list(appId, resource, options, signal),
   });
   const detail = useQuery({
-    queryKey: ["admin", game, "save-detail", record],
+    queryKey: ["admin", appId, "save-detail", record],
     enabled: record !== null,
-    queryFn: ({ signal }) => admin.save(game, record ?? "", signal),
+    queryFn: ({ signal }) => admin.save(appId, record ?? "", signal),
   });
   const columns =
     resource === "saves"

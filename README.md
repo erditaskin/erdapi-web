@@ -1,6 +1,6 @@
 # evopanel
 
-Erdapi's read-only game administration workspace. The local panel lists users, sessions and game saves for the selected game. The table layout, forms, input controls, sidebar, tabs and detail modal use the shared Okulpi Web components under `src/lib`.
+Erdapi's application hub. The panel lists users, sessions and records for the selected application. The PostgreSQL `apps` table in the Evopanel database maps application IDs to their available screens and data sources. Apply `deploy/apps.sql` with `production=true` in production. The table layout, forms, input controls, sidebar, tabs and detail modal use the shared Okulpi Web components under `src/lib`.
 
 ## Local setup
 
