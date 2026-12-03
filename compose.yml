@@ -1,0 +1,13 @@
+name: evopanel
+services:
+  web:
+    build: .
+    env_file: .env
+    ports: ["127.0.0.1:3212:3212"]
+    networks: [edge, erdapi-data]
+    init: true
+networks:
+  edge:
+  erdapi-data:
+    external: true
+    name: erdapi_postgres-data

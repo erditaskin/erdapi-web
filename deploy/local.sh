@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+if [ ! -f .env ]; then
+  {
+    printf 'EVOPANEL_PASSWORD=%s\n' "$(openssl rand -hex 20)"
+    printf 'EVOPANEL_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+  } > .env
+fi
+set -a
+. ./.env
+set +a
+docker compose --project-directory ../erdapi-api exec -T -e EVOPANEL_DB_PASSWORD postgres \
+  psql -Xq -v ON_ERROR_STOP=1 -U masterland -d postgres < deploy/grants.sql
+docker compose up -d --build

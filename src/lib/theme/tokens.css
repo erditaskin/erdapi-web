@@ -1,0 +1,5 @@
+:root {
+  --app-background: var(--canvas);
+  --app-foreground: var(--text);
+  --app-muted: var(--muted);
+}
