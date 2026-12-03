@@ -22,4 +22,4 @@ Shared UI source: Okulpi Web commit `88ec31f`.
 
 ## Production verification email
 
-The public sign-in stays closed until `EVOPANEL_EMAIL_SENDING=true` is set in the server-only web environment. Configure `EVOPANEL_CF_ACCOUNT_ID`, `EVOPANEL_CF_EMAIL_TOKEN`, `EVOPANEL_EMAIL_FROM`, `EVOPANEL_EMAIL_FORWARD_FROM` and `EVOPANEL_EMAIL_FORWARD_TO` there. Use an account-scoped Email Sending API token and an onboarded sender domain. The forwarding pair lets an administrator keep the organization's address on their account while delivering to its verified mailbox. Local development continues to use Mailpit.
+The public sign-in stays closed until `EVOPANEL_EMAIL_SENDING=true` is set in the server-only web environment. Configure `EVOPANEL_CF_ACCOUNT_ID`, `EVOPANEL_CF_EMAIL_TOKEN` and `EVOPANEL_EMAIL_FROM` there. Use an account-scoped Email Sending API token and an onboarded sender domain. Each administrator receives login codes at the email address stored on their account. On the Cloudflare Workers Free plan, that address must also be a verified destination. Local development continues to use Mailpit.

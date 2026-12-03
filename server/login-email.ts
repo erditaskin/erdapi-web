@@ -6,8 +6,6 @@ const cloudflareSettings = z.object({
   EVOPANEL_CF_ACCOUNT_ID: z.string().regex(/^[a-f0-9]{32}$/),
   EVOPANEL_CF_EMAIL_TOKEN: z.string().min(20),
   EVOPANEL_EMAIL_FROM: z.email(),
-  EVOPANEL_EMAIL_FORWARD_FROM: z.email(),
-  EVOPANEL_EMAIL_FORWARD_TO: z.email(),
 });
 
 const delivery = z.object({
@@ -40,10 +38,6 @@ export const createLoginEmail = (isPublic: boolean) => {
   const config = cloudflareSettings.parse(env);
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${config.EVOPANEL_CF_ACCOUNT_ID}/email/sending/send`;
   return async (email: string, subject: string, text: string) => {
-    const to =
-      email.toLowerCase() === config.EVOPANEL_EMAIL_FORWARD_FROM.toLowerCase()
-        ? config.EVOPANEL_EMAIL_FORWARD_TO
-        : email;
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
@@ -51,7 +45,7 @@ export const createLoginEmail = (isPublic: boolean) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        to,
+        to: email,
         from: config.EVOPANEL_EMAIL_FROM,
         subject,
         text,
@@ -64,7 +58,7 @@ export const createLoginEmail = (isPublic: boolean) => {
     if (
       !parsed.success ||
       ![...parsed.data.result.delivered, ...parsed.data.result.queued].some(
-        (address) => address.toLowerCase() === to.toLowerCase(),
+        (address) => address.toLowerCase() === email.toLowerCase(),
       )
     )
       throw new Error("Login email was not accepted");
