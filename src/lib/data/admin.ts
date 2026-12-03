@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionExpired } from "./auth";
 
 export const resources = ["users", "sessions", "saves"] as const;
 export type Resource = (typeof resources)[number];
@@ -24,6 +25,7 @@ const read = async <T>(
   signal: AbortSignal,
 ) => {
   const response = await fetch(path, { signal });
+  if (response.status === 401) window.dispatchEvent(new Event(sessionExpired));
   if (!response.ok) throw new Error("evopanel request failed");
   return contract.parse(await response.json());
 };

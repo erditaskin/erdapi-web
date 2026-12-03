@@ -10,7 +10,11 @@ Start the Erdapi API Compose stack first, including the Masterland rehearsal dat
 ./deploy/local.sh
 ```
 
-Open [evopanel locally](http://127.0.0.1:3212). Sign in with `EVOPANEL_USERNAME` and `EVOPANEL_PASSWORD` from the local `.env` file. To change the credentials, edit those values and run `docker compose up -d`. The script generates the ignored credentials file on first startup. It grants the panel's separate PostgreSQL role read access to the columns used by the panel. Session token hashes are excluded. The database ports remain internal.
+Open [evopanel locally](http://127.0.0.1:3212). The app seeds the first administrator from `EVOPANEL_USERNAME`, `EVOPANEL_PASSWORD` and `EVOPANEL_EMAIL` in the ignored local `.env` file. The seed runs only when the admin table is empty. After setup, change the password from the account menu. That action signs out all sessions and requires a new login.
+
+Every login sends a four-digit code to the administrator's email address. Codes expire after five minutes, allow five attempts and can only be used once. Local SMTP delivers to the [Mailpit test inbox](http://127.0.0.1:8025). The setup keeps credentials and signing keys in the ignored local environment file.
+
+Admin accounts and revocable sessions live in a separate database. A signed JWT identifies the session in an HttpOnly, SameSite=Strict cookie. Game data uses a dedicated read-only role with column grants. Session token hashes are excluded. The database ports remain internal.
 
 The reserved product hostname is `evopanel.erdapi.com`. This setup binds to localhost and does not configure DNS or deploy to a VPS.
 

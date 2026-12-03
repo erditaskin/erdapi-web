@@ -6,6 +6,12 @@ services:
     ports: ["127.0.0.1:3212:3212"]
     networks: [edge, erdapi-data]
     init: true
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports: ["127.0.0.1:8025:8025"]
+    environment:
+      MP_MAX_MESSAGES: "25"
+    networks: [edge]
 networks:
   edge:
   erdapi-data:

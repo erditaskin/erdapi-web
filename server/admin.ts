@@ -1,9 +1,8 @@
-import { Buffer } from "node:buffer";
-import { timingSafeEqual } from "node:crypto";
 import { env } from "node:process";
 import postgres from "postgres";
 import type { Connect, Plugin } from "vite";
 import { z } from "zod";
+import { createAdminAuth } from "./auth";
 
 const games = [
   {
@@ -34,15 +33,11 @@ const filtersSchema = z
   )
   .max(6);
 
-const adminMiddleware = (): Connect.NextHandleFunction => {
-  const username = env.EVOPANEL_USERNAME ?? "admin";
-  const secret = env.EVOPANEL_PASSWORD;
+const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
   const dbPassword = env.EVOPANEL_DB_PASSWORD;
-  if (!secret || !dbPassword)
-    throw new Error("Missing evopanel local credentials");
-  const basic = Buffer.from(
-    `Basic ${Buffer.from(`${username}:${secret}`).toString("base64")}`,
-  );
+  if (!dbPassword) throw new Error("Missing evopanel reader credentials");
+  const auth = createAdminAuth();
+  await auth.initialize();
   const pools = new Map(
     games.map((game) => [
       game.id,
@@ -73,16 +68,16 @@ const adminMiddleware = (): Connect.NextHandleFunction => {
     res.setHeader("X-Frame-Options", "DENY");
     if (!/^(127\.0\.0\.1|localhost):3212$/.test(req.headers.host ?? ""))
       return send(403, { error: "forbidden" });
-    const supplied = Buffer.from(req.headers.authorization ?? "");
-    if (supplied.length !== basic.length || !timingSafeEqual(supplied, basic)) {
-      res.setHeader(
-        "WWW-Authenticate",
-        'Basic realm="evopanel local", charset="UTF-8"',
-      );
-      return send(401, { error: "unauthorized" });
-    }
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
+    try {
+      if (url.pathname.startsWith("/api/admin/"))
+        return await auth.handle(url.pathname, req, res, send);
+      if (!(await auth.authenticate(req)))
+        return send(401, { error: "unauthorized" });
+    } catch {
+      return send(503, { error: "unavailable" });
+    }
     if (req.method !== "GET") return send(405, { error: "method_not_allowed" });
     if (url.pathname === "/api/games")
       return send(
@@ -171,10 +166,10 @@ const adminMiddleware = (): Connect.NextHandleFunction => {
 
 export const adminGateway = (): Plugin => ({
   name: "evopanel-local-admin",
-  configureServer(server) {
-    server.middlewares.use(adminMiddleware());
+  async configureServer(server) {
+    server.middlewares.use(await adminMiddleware());
   },
-  configurePreviewServer(server) {
-    server.middlewares.use(adminMiddleware());
+  async configurePreviewServer(server) {
+    server.middlewares.use(await adminMiddleware());
   },
 });

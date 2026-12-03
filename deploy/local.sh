@@ -9,9 +9,14 @@ if [ ! -f .env ]; then
     printf 'EVOPANEL_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
   } > .env
 fi
+grep -q '^EVOPANEL_EMAIL=' .env || printf '%s\n' 'EVOPANEL_EMAIL=admin@evopanel.test' >> .env
+grep -q '^EVOPANEL_AUTH_DB_PASSWORD=' .env || printf 'EVOPANEL_AUTH_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+grep -q '^EVOPANEL_SIGNING_SECRET=' .env || printf 'EVOPANEL_SIGNING_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
 set -a
 . ./.env
 set +a
 docker compose --project-directory ../erdapi-api exec -T -e EVOPANEL_DB_PASSWORD postgres \
   psql -Xq -v ON_ERROR_STOP=1 -U masterland -d postgres < deploy/grants.sql
+docker compose --project-directory ../erdapi-api exec -T -e EVOPANEL_AUTH_DB_PASSWORD postgres \
+  psql -Xq -v ON_ERROR_STOP=1 -U masterland -d postgres < deploy/admin-schema.sql
 docker compose up -d --build
