@@ -2,7 +2,20 @@ import { env } from "node:process";
 import postgres from "postgres";
 import type { Connect, Plugin } from "vite";
 import { z } from "zod";
-import { createAdminAuth } from "./auth";
+import { createAdminAuth, readBody } from "./auth";
+
+const appIdSchema = z
+  .string()
+  .max(63)
+  .regex(/^[a-z0-9][a-z0-9-]*$/);
+const appSettings = z.strictObject({
+  label: z.string().trim().min(1).max(100),
+  resources: z
+    .array(z.enum(["users", "sessions", "saves"]))
+    .max(3)
+    .refine((items) => new Set(items).size === items.length),
+});
+const newApp = appSettings.extend({ id: appIdSchema });
 
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
@@ -40,27 +53,25 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
   }
   const auth = createAdminAuth(publicOrigin);
   await auth.initialize();
-  const apps = await auth.listApps();
-  const pools = new Map(
-    apps.map((app) => [
-      app.id,
-      {
-        resources: app.resources,
-        sql: postgres({
-          host: "postgres",
-          database: app.database_name,
-          username: "evopanel_reader",
-          password: dbPassword,
-          max: 2,
-          connect_timeout: 5,
-          connection: {
-            statement_timeout: 5000,
-            default_transaction_read_only: true,
-          },
-        }),
+  const pools = new Map<string, ReturnType<typeof postgres>>();
+  const poolFor = (database: string) => {
+    const existing = pools.get(database);
+    if (existing) return existing;
+    const sql = postgres({
+      host: "postgres",
+      database,
+      username: "evopanel_reader",
+      password: dbPassword,
+      max: 2,
+      connect_timeout: 5,
+      connection: {
+        statement_timeout: 5000,
+        default_transaction_read_only: true,
       },
-    ]),
-  );
+    });
+    pools.set(database, sql);
+    return sql;
+  };
 
   return async (req, res, next) => {
     const send = (code: number, data: unknown) => {
@@ -86,23 +97,60 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
     } catch {
       return send(503, { error: "unavailable" });
     }
-    if (req.method !== "GET") return send(405, { error: "method_not_allowed" });
     const [, , collection, appId, resource, record, ...rest] =
       url.pathname.split("/");
     if (collection !== "apps" && collection !== "games")
       return send(404, { error: "not_found" });
-    if (appId === undefined)
-      return send(
-        200,
-        apps.map(({ id, label, resources }) => ({ id, label, resources })),
-      );
-
-    const app = pools.get(appId);
-    if (!app || !resource || rest.length || !app.resources.includes(resource))
-      return send(404, { error: "not_found" });
-    const { sql } = app;
 
     try {
+      if (req.method !== "GET") {
+        const creating = req.method === "POST" && appId === undefined;
+        const updating =
+          req.method === "PATCH" &&
+          resource === undefined &&
+          appIdSchema.safeParse(appId).success;
+        if (collection !== "apps" || (!creating && !updating))
+          return send(405, { error: "method_not_allowed" });
+        if (
+          req.headers.origin !==
+            (publicOrigin?.origin ?? `http://${req.headers.host}`) ||
+          req.headers["content-type"]?.split(";")[0] !== "application/json"
+        )
+          return send(403, { error: "forbidden" });
+        const input = await readBody(req);
+        if (creating) {
+          const parsed = newApp.safeParse(input);
+          if (!parsed.success) return send(400, { error: "invalid_app" });
+          const { id, label, resources } = parsed.data;
+          return (await auth.createApp(id, label, resources))
+            ? send(201, { ok: true })
+            : send(409, { error: "app_exists" });
+        }
+        const parsed = appSettings.safeParse(input);
+        if (!parsed.success || !appId)
+          return send(400, { error: "invalid_app" });
+        const { label, resources } = parsed.data;
+        return (await auth.updateApp(appId, label, resources))
+          ? send(200, { ok: true })
+          : send(404, { error: "not_found" });
+      }
+
+      const apps = await auth.listApps();
+      if (appId === undefined)
+        return send(
+          200,
+          apps.map(({ id, label, resources, database_name }) => ({
+            id,
+            label,
+            resources,
+            connected: database_name !== null,
+          })),
+        );
+      const app = apps.find(({ id }) => id === appId);
+      if (!app || !resource || rest.length || !app.resources.includes(resource))
+        return send(404, { error: "not_found" });
+      if (!app.database_name) return send(409, { error: "app_data_unlinked" });
+      const sql = poolFor(app.database_name);
       if (record !== undefined) {
         if (resource !== "saves" || !uuid.safeParse(record).success)
           return send(404, { error: "not_found" });

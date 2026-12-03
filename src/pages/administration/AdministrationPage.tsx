@@ -30,6 +30,7 @@ import { AppSidebar } from "../../lib/ui/components/AppSidebar/AppSidebar";
 import { AppText } from "../../lib/ui/components/AppText/AppText";
 import { AppWorkspaceShell } from "../../lib/ui/components/AppWorkspaceShell/AppWorkspaceShell";
 import { PasswordPage } from "../auth/PasswordPage";
+import { AppsPanel } from "./AppsPanel";
 import { RecordsPanel } from "./RecordsPanel";
 
 const icons = { users: Users, sessions: KeyRound, saves: Database };
@@ -69,7 +70,7 @@ const Workspace = ({
       setLogoutError(authError(error));
     }
   };
-  const { active, openScreen } = useScreens();
+  const { active, openScreen, closeScreen } = useScreens();
   const screens = apps.flatMap(appScreens);
   const tabs = [
     ...screens.map(({ id, label, app }) => ({
@@ -77,6 +78,7 @@ const Workspace = ({
       label: `${label} @${app.id}`,
     })),
     { id: "password", label: authCopy.change },
+    { id: "apps", label: copy.apps },
   ];
   return (
     <ScreenTabsRoot>
@@ -136,7 +138,21 @@ const Workspace = ({
               onSelect={onSelect}
               groups={[
                 {
-                  id: app.id,
+                  id: "hub-settings",
+                  label: copy.apps,
+                  variant: "standalone",
+                  items: [
+                    {
+                      id: "apps",
+                      label: copy.apps,
+                      href: "#apps",
+                      active: active === "apps",
+                      icon: <LayoutGrid size={16} />,
+                    },
+                  ],
+                },
+                {
+                  id: `app-${app.id}`,
                   label: app.label,
                   variant: "accordion",
                   icon: <LayoutGrid size={16} />,
@@ -169,6 +185,21 @@ const Workspace = ({
         {logoutError && <AppText role="alert">{logoutError}</AppText>}
         <ScreenTabsPanels
           render={(id) => {
+            if (id === "apps")
+              return (
+                <AppPage title={copy.apps} section="evopanel">
+                  <AppsPanel
+                    apps={apps}
+                    onSaved={({ id: appId, resources }) => {
+                      const previous = apps.find((item) => item.id === appId);
+                      for (const resource of previous?.resources ?? []) {
+                        if (!resources.includes(resource))
+                          closeScreen(screenId(appId, resource));
+                      }
+                    }}
+                  />
+                </AppPage>
+              );
             if (id === "password")
               return (
                 <AppPage title={authCopy.change} section={authCopy.profile}>
@@ -178,10 +209,16 @@ const Workspace = ({
             const screen = screens.find((candidate) => candidate.id === id);
             return screen ? (
               <AppPage title={screen.label} section={screen.app.label}>
-                <RecordsPanel
-                  appId={screen.app.id}
-                  resource={screen.resource}
-                />
+                {screen.app.connected ? (
+                  <RecordsPanel
+                    appId={screen.app.id}
+                    resource={screen.resource}
+                  />
+                ) : (
+                  <AppText>
+                    Bu uygulamanın veri kaynağı henüz bağlı değil.
+                  </AppText>
+                )}
               </AppPage>
             ) : null;
           }}
@@ -207,7 +244,11 @@ export const AdministrationPage = (account: AccountProps) => {
     );
   const app = apps.data.find(({ id }) => id === selected) ?? apps.data[0];
   return (
-    <ScreenStoreProvider initialScreen={screenId(app.id, app.resources[0])}>
+    <ScreenStoreProvider
+      initialScreen={
+        app.resources.length ? screenId(app.id, app.resources[0]) : "apps"
+      }
+    >
       <Workspace
         app={app}
         apps={apps.data}

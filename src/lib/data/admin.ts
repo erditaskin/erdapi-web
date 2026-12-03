@@ -6,7 +6,8 @@ export type Resource = (typeof resources)[number];
 const app = z.object({
   id: z.string(),
   label: z.string(),
-  resources: z.array(z.enum(resources)).min(1),
+  resources: z.array(z.enum(resources)),
+  connected: z.boolean(),
 });
 export type HubApp = z.infer<typeof app>;
 const row = z.object({
@@ -36,6 +37,25 @@ const read = async <T>(
 
 export const admin = {
   apps: (signal: AbortSignal) => read("/api/apps", z.array(app), signal),
+  saveApp: async (
+    data: Pick<HubApp, "id" | "label" | "resources">,
+    creating: boolean,
+  ) => {
+    const { id, label, resources } = data;
+    const response = await fetch(
+      creating ? "/api/apps" : `/api/apps/${encodeURIComponent(id)}`,
+      {
+        method: creating ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(creating ? data : { label, resources }),
+      },
+    );
+    if (response.status === 401)
+      window.dispatchEvent(new Event(sessionExpired));
+    if (response.status === 409)
+      throw new Error("Bu uygulama kimliği zaten kullanılıyor.");
+    if (!response.ok) throw new Error("Uygulama kaydedilemedi.");
+  },
   list: (
     appId: string,
     resource: Resource,

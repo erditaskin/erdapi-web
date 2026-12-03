@@ -60,7 +60,7 @@ const matchesPassword = async (value: string, stored?: string) => {
   return timingSafeEqual(key, Buffer.from(hash, "hex")) && stored !== undefined;
 };
 
-const readBody = async (req: IncomingMessage): Promise<unknown> => {
+export const readBody = async (req: IncomingMessage): Promise<unknown> => {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -347,12 +347,32 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
       {
         id: string;
         label: string;
-        database_name: string;
+        database_name: string | null;
         resources: string[];
       }[]
     >`
       select id, label, database_name, resources from apps order by label, id
     `;
 
-  return { authenticate, handle, initialize: ensureSeed, listApps };
+  const createApp = async (id: string, label: string, resources: string[]) => {
+    const [row] = await sql`
+      insert into apps (id, label, resources) values (${id}, ${label}, ${resources})
+      on conflict (id) do nothing returning id
+    `;
+    return Boolean(row);
+  };
+  const updateApp = async (id: string, label: string, resources: string[]) => {
+    const [row] = await sql`
+      update apps set label = ${label}, resources = ${resources} where id = ${id} returning id
+    `;
+    return Boolean(row);
+  };
+  return {
+    authenticate,
+    handle,
+    initialize: ensureSeed,
+    listApps,
+    createApp,
+    updateApp,
+  };
 };
