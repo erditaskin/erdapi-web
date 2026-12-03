@@ -37,7 +37,7 @@ const codeInput = z
   .object({ challenge: z.uuid(), code: z.string().regex(/^\d{4}$/) })
   .strict();
 const changeInput = z
-  .object({ currentPassword: password, newPassword: password.min(12) })
+  .object({ currentPassword: password, newPassword: password.min(6) })
   .strict();
 const settings = z.object({
   EVOPANEL_USERNAME: usernameSchema.default("admin"),

@@ -17,7 +17,7 @@ export const authCopy = {
   current: "Mevcut parola",
   next: "Yeni parola",
   confirm: "Yeni parolayı doğrula",
-  minimum: "En az 12 karakter kullan.",
+  minimum: "En az 6 karakter kullan.",
   mismatch: "Yeni parolalar eşleşmiyor.",
   changed: "Parola değiştirildi. Yeni parolanla tekrar giriş yap.",
   retry: "Tekrar dene",
@@ -29,7 +29,7 @@ const errors: Record<string, string> = {
   invalid_credentials: "Kullanıcı adı veya parola hatalı.",
   invalid_code: "Kod yanlış, süresi dolmuş veya kullanım hakkı kalmamış.",
   invalid_password:
-    "Yeni parola en az 12 karakter olmalı ve mevcut paroladan farklı olmalı.",
+    "Yeni parola en az 6 karakter olmalı ve mevcut paroladan farklı olmalı.",
   invalid_input: "Alanları kontrol et.",
   rate_limited: "Biraz bekleyip tekrar dene.",
   login_disabled: "E-posta doğrulaması henüz açılmadı.",

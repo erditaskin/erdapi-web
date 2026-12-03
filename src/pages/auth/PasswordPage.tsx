@@ -48,7 +48,7 @@ export const PasswordPage = ({ onChanged }: { onChanged: () => void }) => {
         autoComplete="new-password"
         type="password"
         required
-        minLength={12}
+        minLength={6}
         maxLength={128}
         hint={copy.minimum}
         value={next}
@@ -59,7 +59,7 @@ export const PasswordPage = ({ onChanged }: { onChanged: () => void }) => {
         autoComplete="new-password"
         type="password"
         required
-        minLength={12}
+        minLength={6}
         maxLength={128}
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}
