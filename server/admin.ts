@@ -35,12 +35,13 @@ const filtersSchema = z
   .max(6);
 
 const adminMiddleware = (): Connect.NextHandleFunction => {
+  const username = env.EVOPANEL_USERNAME ?? "admin";
   const secret = env.EVOPANEL_PASSWORD;
   const dbPassword = env.EVOPANEL_DB_PASSWORD;
   if (!secret || !dbPassword)
     throw new Error("Missing evopanel local credentials");
   const basic = Buffer.from(
-    `Basic ${Buffer.from(`admin:${secret}`).toString("base64")}`,
+    `Basic ${Buffer.from(`${username}:${secret}`).toString("base64")}`,
   );
   const pools = new Map(
     games.map((game) => [

@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 umask 077
 if [ ! -f .env ]; then
   {
+    printf '%s\n' 'EVOPANEL_USERNAME=admin'
     printf 'EVOPANEL_PASSWORD=%s\n' "$(openssl rand -hex 20)"
     printf 'EVOPANEL_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
   } > .env
