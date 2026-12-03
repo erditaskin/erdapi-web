@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, Layers3, LockKeyhole } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Layers3 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { auth } from "../../lib/data/auth";
 import { authCopy as copy, authError } from "../../lib/i18n/auth";
@@ -54,7 +54,6 @@ export const LoginPage = ({
           <AppTitle>
             evopanel<span aria-hidden="true">.</span>
           </AppTitle>
-          <AppText>{copy.workspace}</AppText>
         </div>
         <section className="evopanel-auth-card" aria-label={copy.signIn}>
           {challenge && (
@@ -141,11 +140,6 @@ export const LoginPage = ({
               </AppButton>
             )}
           </form>
-          {!challenge && (
-            <AppText className="evopanel-login-note" variant="caption">
-              <LockKeyhole size={14} aria-hidden="true" /> {copy.emailStep}
-            </AppText>
-          )}
         </section>
       </div>
     </main>

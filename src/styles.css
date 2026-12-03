@@ -518,11 +518,6 @@ form :is(.sd-form-fieldset, .sd-form-fields, .sd-form-grid) {
   color: #b4dc9f;
 }
 
-.evopanel-login-brand .sd-text {
-  margin-top: 0.7rem;
-  color: #d1e2d7;
-}
-
 .evopanel-login-symbol {
   display: grid;
   width: 3.5rem;
@@ -567,13 +562,6 @@ form :is(.sd-form-fieldset, .sd-form-fields, .sd-form-grid) {
   place-items: center;
   color: var(--muted);
   cursor: pointer;
-}
-
-.evopanel-login-note {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--muted);
 }
 
 @media (max-width: 620px) {
