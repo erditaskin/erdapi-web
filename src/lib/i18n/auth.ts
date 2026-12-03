@@ -30,6 +30,7 @@ const errors: Record<string, string> = {
     "Yeni parola en az 12 karakter olmalı ve mevcut paroladan farklı olmalı.",
   invalid_input: "Alanları kontrol et.",
   rate_limited: "Biraz bekleyip tekrar dene.",
+  login_disabled: "E-posta doğrulaması henüz açılmadı.",
   email_unavailable: "Giriş kodu gönderilemedi. Tekrar dene.",
 };
 

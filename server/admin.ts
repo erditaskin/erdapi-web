@@ -36,10 +36,23 @@ const filtersSchema = z
 const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
   const dbPassword = env.EVOPANEL_DB_PASSWORD;
   if (!dbPassword) throw new Error("Missing evopanel reader credentials");
-  const auth = createAdminAuth();
+  const publicOrigin = env.EVOPANEL_PUBLIC_ORIGIN
+    ? new URL(env.EVOPANEL_PUBLIC_ORIGIN)
+    : null;
+  if (
+    publicOrigin &&
+    (publicOrigin.protocol !== "https:" ||
+      publicOrigin.origin !== env.EVOPANEL_PUBLIC_ORIGIN)
+  ) {
+    throw new Error("evopanel public origin must be an HTTPS origin");
+  }
+  const auth = createAdminAuth(publicOrigin);
+  const availableGames = publicOrigin
+    ? [{ id: "masterland", label: "Masterland", database: "masterland_prod" }]
+    : games;
   await auth.initialize();
   const pools = new Map(
-    games.map((game) => [
+    availableGames.map((game) => [
       game.id,
       postgres({
         host: "postgres",
@@ -66,8 +79,10 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
-    if (!/^(127\.0\.0\.1|localhost):3212$/.test(req.headers.host ?? ""))
-      return send(403, { error: "forbidden" });
+    const allowedHost = publicOrigin
+      ? req.headers.host === publicOrigin.host
+      : /^(127\.0\.0\.1|localhost):3212$/.test(req.headers.host ?? "");
+    if (!allowedHost) return send(403, { error: "forbidden" });
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
     try {
@@ -82,7 +97,7 @@ const adminMiddleware = async (): Promise<Connect.NextHandleFunction> => {
     if (url.pathname === "/api/games")
       return send(
         200,
-        games.map(({ id, label }) => ({ id, label })),
+        availableGames.map(({ id, label }) => ({ id, label })),
       );
 
     const [, , , game, resource, record, ...rest] = url.pathname.split("/");

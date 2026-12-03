@@ -78,8 +78,12 @@ const readBody = async (req: IncomingMessage): Promise<unknown> => {
 
 type Send = (code: number, body: unknown) => void;
 
-export const createAdminAuth = () => {
+export const createAdminAuth = (publicOrigin: URL | null) => {
   const config = settings.parse(env);
+  if (publicOrigin && config.EVOPANEL_PASSWORD.length < 12)
+    throw new Error(
+      "evopanel public seed password must be at least 12 characters",
+    );
   const rootKey = Buffer.from(config.EVOPANEL_SIGNING_SECRET, "hex");
   const jwtKey = createHmac("sha256", rootKey).update("admin-jwt").digest();
   const codeKey = createHmac("sha256", rootKey)
@@ -124,7 +128,7 @@ export const createAdminAuth = () => {
   const writeCookie = (res: ServerResponse, value: string, age: number) =>
     res.setHeader(
       "Set-Cookie",
-      `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}`,
+      `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${publicOrigin ? "; Secure" : ""}`,
     );
 
   const authenticate = async (req: IncomingMessage) => {
@@ -169,7 +173,11 @@ export const createAdminAuth = () => {
       windowEnd = now + 60_000;
       attempts.clear();
     }
-    const ip = req.socket.remoteAddress ?? "local";
+    const forwarded = req.headers["x-real-ip"];
+    const ip =
+      (publicOrigin && typeof forwarded === "string"
+        ? forwarded
+        : req.socket.remoteAddress) ?? "local";
     const current = attempts.get(ip) ?? 0;
     if (current >= 20 || (attempts.size >= 1024 && current === 0)) return true;
     attempts.set(ip, current + 1);
@@ -290,10 +298,16 @@ export const createAdminAuth = () => {
     if (req.method !== "POST")
       return send(405, { error: "method_not_allowed" });
     if (
-      req.headers.origin !== `http://${req.headers.host}` ||
+      req.headers.origin !==
+        (publicOrigin?.origin ?? `http://${req.headers.host}`) ||
       req.headers["content-type"]?.split(";")[0] !== "application/json"
     )
       return send(403, { error: "forbidden" });
+    if (
+      publicOrigin &&
+      (path === "/api/admin/login" || path === "/api/admin/verify")
+    )
+      return send(503, { error: "login_disabled" });
     if (rateLimited(req)) return send(429, { error: "rate_limited" });
     const body = await readBody(req);
     if (path === "/api/admin/login") return start(body, send);
