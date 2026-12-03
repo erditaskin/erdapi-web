@@ -10,9 +10,9 @@ import {
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { env } from "node:process";
 import { jwtVerify, SignJWT } from "jose";
-import nodemailer from "nodemailer";
 import postgres from "postgres";
 import { z } from "zod";
+import { createLoginEmail } from "./login-email";
 
 const derive = (value: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) => {
@@ -98,13 +98,7 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
     connect_timeout: 5,
     connection: { statement_timeout: 5000 },
   });
-  const mail = nodemailer.createTransport({
-    host: "mailpit",
-    port: 1025,
-    secure: false,
-    connectionTimeout: 5000,
-    socketTimeout: 8000,
-  });
+  const sendLoginEmail = createLoginEmail(Boolean(publicOrigin));
   const codeHash = (challenge: string, code: string) =>
     createHmac("sha256", codeKey).update(`${challenge}:${code}`).digest("hex");
 
@@ -185,6 +179,7 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
   };
 
   const start = async (body: unknown, send: Send) => {
+    if (!sendLoginEmail) return send(503, { error: "login_disabled" });
     const input = loginInput.safeParse(body);
     if (!input.success) return send(400, { error: "invalid_input" });
     await ensureSeed();
@@ -211,12 +206,11 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
     });
     if (!issued) return send(429, { error: "rate_limited" });
     try {
-      await mail.sendMail({
-        from: "evopanel <login@evopanel.test>",
-        to: user.email,
-        subject: "evopanel giriş kodunuz",
-        text: `Giriş kodunuz: ${code}\nKod 5 dakika geçerlidir.`,
-      });
+      await sendLoginEmail(
+        user.email,
+        "evopanel giriş kodunuz",
+        `Giriş kodunuz: ${code}\nKod 5 dakika geçerlidir.`,
+      );
     } catch {
       await sql.begin(async (tx) => {
         await tx`select id from admin_users where id=${user.id} for update`;
@@ -304,7 +298,7 @@ export const createAdminAuth = (publicOrigin: URL | null) => {
     )
       return send(403, { error: "forbidden" });
     if (
-      publicOrigin &&
+      !sendLoginEmail &&
       (path === "/api/admin/login" || path === "/api/admin/verify")
     )
       return send(503, { error: "login_disabled" });

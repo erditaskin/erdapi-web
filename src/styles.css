@@ -484,3 +484,109 @@ form :is(.sd-form-fieldset, .sd-form-fields, .sd-form-grid) {
 .evopanel-password-form {
   max-width: 28rem;
 }
+
+.evopanel-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: min(100%, 52rem);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface, #fff);
+  box-shadow: 0 20px 56px rgb(20 32 29 / 8%);
+}
+
+.evopanel-login-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 24rem;
+  padding: clamp(2rem, 5vw, 3.75rem);
+  color: #f4faf5;
+  background: linear-gradient(150deg, #244039, #142823 72%);
+}
+
+.evopanel-login-brand .sd-title {
+  margin-top: 1.75rem;
+  color: inherit;
+  font-size: clamp(2rem, 5vw, 3.15rem);
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.evopanel-login-brand .sd-title span {
+  color: #b4dc9f;
+}
+
+.evopanel-login-brand .sd-text {
+  margin-top: 0.7rem;
+  color: #d1e2d7;
+}
+
+.evopanel-login-symbol {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid #87a892;
+  border-radius: 0.9rem;
+  color: #d3ebcb;
+}
+
+.evopanel-login .evopanel-auth-card {
+  align-content: center;
+  width: auto;
+  padding: clamp(1.5rem, 4.5vw, 3.5rem);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.evopanel-login-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.evopanel-login-form input {
+  min-height: 2.75rem;
+}
+
+.evopanel-login-submit {
+  display: flex;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  margin-top: 0.3rem;
+  background: #244039;
+  color: #fff;
+}
+
+.evopanel-password-toggle {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.evopanel-login-note {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+}
+
+@media (max-width: 620px) {
+  .evopanel-login {
+    grid-template-columns: 1fr;
+    max-width: 25rem;
+  }
+
+  .evopanel-login-brand {
+    min-height: auto;
+  }
+
+  .evopanel-login-brand .sd-title {
+    margin-top: 1rem;
+  }
+}

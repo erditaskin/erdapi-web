@@ -1,7 +1,11 @@
 import { AuthError } from "../data/auth";
 
 export const authCopy = {
-  title: "Yönetici girişi",
+  workspace: "Oyun yönetim paneli",
+  emailStep: "Giriş için e-posta doğrulaması gerekir.",
+  showPassword: "Parolayı göster",
+  hidePassword: "Parolayı gizle",
+  processing: "İşleniyor…",
   username: "Kullanıcı adı",
   password: "Parola",
   signIn: "Giriş yap",
